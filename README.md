@@ -1,4 +1,12 @@
-# python-graphene-patch
+<p align="center"><img src="docs/assets/banner.png" alt="python-graphene-patch: Gives graphene-sqlalchemy a default type for SQLAlchemy hybrid properties" width="880"></p>
+
+<p align="center"><strong>Gives graphene-sqlalchemy a default type for SQLAlchemy hybrid properties</strong></p>
+
+<p align="center"><a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/python-graphene-patch" alt="License"></a> <a href="https://github.com/conao3/python-graphene-patch/stargazers"><img src="https://img.shields.io/github/stars/conao3/python-graphene-patch?style=flat" alt="GitHub stars"></a></p>
+
+<p align="center"><a href="#overview">Overview</a> | <a href="#getting-started">Getting Started</a> | <a href="#running-tests">Running Tests</a> | <a href="#license">License</a></p>
+
+<h1>python-graphene-patch</h1>
 
 A workaround for graphene-sqlalchemy's hybrid property type inference issue.
 
