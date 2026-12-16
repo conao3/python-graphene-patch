@@ -1,29 +1,33 @@
-
 import flask
 import flask_graphql
 import graphene
 import graphene_sqlalchemy
-import graphene_sqlalchemy.converter
-import graphene_sqlalchemy.types
 import sqlalchemy.engine
-import sqlalchemy.ext.declarative
 import sqlalchemy.ext.hybrid
 import sqlalchemy.orm
+from sqlalchemy.pool import StaticPool
 from sqlalchemy.schema import Column
 from sqlalchemy.types import Integer
 from sqlalchemy.types import String
 
-# SQLAlchemy config
+from python_graphene_patch import (
+    convert_sqlalchemy_hybrid_method as convert_sqlalchemy_hybrid_method,
+)
+from python_graphene_patch import patch_hybrid_properties
 
-engine = sqlalchemy.engine.create_engine('sqlite:///db.sqlite3')
+# The demo uses one in-memory database, including across Flask request threads.
+engine = sqlalchemy.engine.create_engine(
+    'sqlite://',
+    connect_args={'check_same_thread': False},
+    poolclass=StaticPool,
+)
 db_session = sqlalchemy.orm.scoped_session(
     sqlalchemy.orm.sessionmaker(
-        autocommit=False,
         autoflush=False,
         bind=engine,
     ),
 )
-Base = sqlalchemy.ext.declarative.declarative_base()
+Base = sqlalchemy.orm.declarative_base()
 Base.query = db_session.query_property()
 
 
@@ -33,44 +37,26 @@ class DepartmentModel(Base):
     name = Column(String)
 
     @sqlalchemy.ext.hybrid.hybrid_property
-    def name_len(self) -> int:
-        return len(self.name)
+    def name_len(self) -> int | None:
+        return len(self.name) if self.name is not None else None
 
 
-Base.metadata.drop_all(bind=engine)
 Base.metadata.create_all(bind=engine)
-
-engineering = DepartmentModel(name='Engineering')
-hr = DepartmentModel(name='Human Resources')
-db_session.add(engineering)
-db_session.add(hr)
-
-db_session.commit()
-
-
-# Graphene config
-
-# unittest.mock.patch(
-#     'graphene_sqlalchemy.types.convert_sqlalchemy_hybrid_method',
-#     side_effect=lambda hybrid_prop, resolver, **field_kwargs: graphene.Field(
-#         resolver=resolver, type=graphene.Int),
-# ).start()
-
-def convert_sqlalchemy_hybrid_method(hybrid_prop, resolver, **field_kwargs):
-    if 'type' not in field_kwargs:
-        field_kwargs['type'] = graphene.Int
-
-    return graphene.Field(resolver=resolver, **field_kwargs)
+try:
+    db_session.add_all([
+        DepartmentModel(name='Engineering'),
+        DepartmentModel(name='Human Resources'),
+    ])
+    db_session.commit()
+finally:
+    db_session.remove()
 
 
-# graphene_sqlalchemy.converter.convert_sqlalchemy_hybrid_method = convert_sqlalchemy_hybrid_method
-graphene_sqlalchemy.types.convert_sqlalchemy_hybrid_method = convert_sqlalchemy_hybrid_method
-
-
-class Department(graphene_sqlalchemy.SQLAlchemyObjectType):
-    class Meta:
-        model = DepartmentModel
-        interfaces = (graphene.relay.Node,)
+with patch_hybrid_properties():
+    class Department(graphene_sqlalchemy.SQLAlchemyObjectType):
+        class Meta:
+            model = DepartmentModel
+            interfaces = (graphene.relay.Node,)
 
 
 class Query(graphene.ObjectType):
@@ -82,15 +68,12 @@ class Query(graphene.ObjectType):
 
 schema = graphene.Schema(query=Query)
 
-
-# Flask config
-
 app = flask.Flask(__name__)
-app.debug = True
-
-
 app.add_url_rule(
-    '/graphql', view_func=flask_graphql.GraphQLView.as_view('graphql', schema=schema, graphiql=True),
+    '/graphql',
+    view_func=flask_graphql.GraphQLView.as_view(
+        'graphql', schema=schema, graphiql=True,
+    ),
 )
 
 
