@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/banner.png" alt="python-graphene-patch: Gives graphene-sqlalchemy a default type for SQLAlchemy hybrid properties" width="880"></p>
+<p align="center"><img src="docs/assets/banner.png" alt="graphene-patch: Gives graphene-sqlalchemy a default type for SQLAlchemy hybrid properties" width="880"></p>
 
 <p align="center"><strong>Gives graphene-sqlalchemy a default type for SQLAlchemy hybrid properties</strong></p>
 
@@ -6,7 +6,7 @@
 
 <p align="center"><a href="#overview">Overview</a> | <a href="#getting-started">Getting Started</a> | <a href="#running-the-demo">Running the Demo</a> | <a href="#running-tests">Running Tests</a> | <a href="#license">License</a></p>
 
-<h1>python-graphene-patch</h1>
+<h1>graphene-patch</h1>
 
 ## Overview
 
