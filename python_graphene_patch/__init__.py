@@ -3,6 +3,7 @@
 import ast
 from contextlib import contextmanager
 from types import UnionType
+from typing import ForwardRef
 from typing import Union
 from typing import get_args
 from typing import get_origin
@@ -21,25 +22,43 @@ _SCALAR_NAMES = {
 }
 
 
+def _is_typing_name(node, name):
+    if isinstance(node, ast.Name):
+        return node.id == name
+    return (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == 'typing'
+        and node.attr == name
+    )
+
+
+def _scalar_from_nullable_pair(left, right):
+    for nullable, scalar in ((left, right), (right, left)):
+        if isinstance(nullable, ast.Constant) and nullable.value is None:
+            return _scalar_from_syntax(scalar)
+    return None
+
+
 def _scalar_from_syntax(node):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        # A quoted name or expression, possibly nested in another annotation.
+        return _scalar_from_syntax(
+            ast.parse(node.value.strip(), mode='eval').body,
+        )
     if isinstance(node, ast.Name):
         return _SCALAR_NAMES.get(node.id)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-        pairs = ((node.left, node.right), (node.right, node.left))
-        for nullable, scalar in pairs:
-            if isinstance(nullable, ast.Constant) and nullable.value is None:
-                return _scalar_from_syntax(scalar)
+        return _scalar_from_nullable_pair(node.left, node.right)
     if isinstance(node, ast.Subscript):
-        wrapper = node.value
-        if isinstance(wrapper, ast.Name) and wrapper.id == 'Optional':
+        if _is_typing_name(node.value, 'Optional'):
             return _scalar_from_syntax(node.slice)
         if (
-            isinstance(wrapper, ast.Attribute)
-            and isinstance(wrapper.value, ast.Name)
-            and wrapper.value.id == 'typing'
-            and wrapper.attr == 'Optional'
+            _is_typing_name(node.value, 'Union')
+            and isinstance(node.slice, ast.Tuple)
+            and len(node.slice.elts) == 2
         ):
-            return _scalar_from_syntax(node.slice)
+            return _scalar_from_nullable_pair(*node.slice.elts)
     return None
 
 
@@ -50,22 +69,20 @@ def _infer_scalar(hybrid_prop):
     except NameError:
         # A deferred annotation may reference a name unavailable at runtime.
         return None
-    if isinstance(annotation, str):
-        try:
-            syntax = ast.parse(annotation.strip(), mode='eval').body
-            # A quoted annotation under __future__.annotations contains a
-            # string literal.
-            if isinstance(syntax, ast.Constant) and isinstance(
-                    syntax.value, str,
-            ):
-                syntax = ast.parse(syntax.value.strip(), mode='eval').body
-            return _scalar_from_syntax(syntax)
-        except (SyntaxError, ValueError, RecursionError):
-            return None
     if get_origin(annotation) in (Union, UnionType):
         items = get_args(annotation)
         if len(items) == 2 and type(None) in items:
             annotation = next(item for item in items if item is not type(None))
+    if isinstance(annotation, ForwardRef):
+        # typing wraps quoted arguments, such as Optional['str'].
+        annotation = annotation.__forward_arg__
+    if isinstance(annotation, str):
+        try:
+            return _scalar_from_syntax(
+                ast.parse(annotation.strip(), mode='eval').body,
+            )
+        except (SyntaxError, ValueError, RecursionError):
+            return None
     for python_type, graphql_type in _SCALAR_TYPES.items():
         if annotation is python_type:
             return graphql_type

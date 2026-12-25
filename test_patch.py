@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Optional
+from typing import Union
 
 import graphene
 import graphene_sqlalchemy
@@ -40,6 +41,14 @@ def make_hybrid(annotation, *, annotated=True):
         ('None | str', graphene.String),
         ('bool | None', graphene.Boolean),
         ('"typing.Optional[float]"', graphene.Float),
+        (Optional['str'], graphene.String),
+        (Optional['bool | None'], graphene.Boolean),
+        ('Optional["str"]', graphene.String),
+        ('typing.Optional["float"]', graphene.Float),
+        ('"str" | None', graphene.String),
+        (Union[str, None], graphene.String),
+        ('Union[str, None]', graphene.String),
+        ('typing.Union[None, "float"]', graphene.Float),
     ],
 )
 def test_supported_scalar_annotations(annotation, expected):
@@ -55,7 +64,9 @@ def test_supported_scalar_annotations(annotation, expected):
     'annotation',
     [
         dict, [], int | float, 'list[int]', 'str()', 'Unresolved',
-        'Optional[', '',
+        'Optional[', '', Optional['Unresolved'], Optional['list[int]'],
+        'Optional["Optional["]', 'Union[int, float]', 'Union[int, float, None]',
+        'Union[int]', 'Union[None, None]', 'other.Union[int, None]',
     ],
 )
 def test_unsupported_annotations_use_fallback(annotation):
@@ -157,3 +168,28 @@ def test_sqlalchemy_object_types_use_inferred_and_explicit_fields():
             'score': 1.5,
         },
     }
+
+
+def test_quoted_optional_annotation_resolves_in_a_schema():
+    base = sqlalchemy.orm.declarative_base()
+
+    class QuotedModel(base):
+        __tablename__ = 'quoted'
+        id = Column(Integer, primary_key=True)
+        label = make_hybrid(Optional['str'])
+        value = 'hello'
+
+    with patch_hybrid_properties():
+        class Quoted(graphene_sqlalchemy.SQLAlchemyObjectType):
+            class Meta:
+                model = QuotedModel
+
+    class Root(graphene.ObjectType):
+        quoted = graphene.Field(Quoted)
+
+    result = graphene.Schema(query=Root).execute(
+        '{ quoted { label } }',
+        root_value=Root(quoted=QuotedModel()),
+    )
+    assert not result.errors
+    assert result.data == {'quoted': {'label': 'hello'}}

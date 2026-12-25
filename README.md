@@ -42,8 +42,9 @@ The converter chooses a type in this order:
 
 1. An explicit `ORMField(type=...)` on the Graphene type, such as `code` above.
 2. A supported getter return annotation: `bool` → `Boolean`, `int` → `Int`,
-   `float` → `Float`, or `str` → `String`. `Optional[T]` and `T | None`
-   use the same scalar. Recognized string annotations work without evaluating
+   `float` → `Float`, or `str` → `String`. `Optional[T]`, `Union[T, None]`,
+   and `T | None` use the same scalar. Recognized string annotations, including
+   quoted arguments such as `Optional['str']`, work without evaluating
    annotation expressions.
 3. The configured `default_type`. If omitted, it is `graphene.Int`, the
    default used by the original workaround. Set it to `graphene.String` to
