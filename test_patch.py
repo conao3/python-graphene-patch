@@ -153,6 +153,8 @@ def test_sqlalchemy_object_types_use_inferred_and_explicit_fields():
             class Meta:
                 model = FeatureModel
 
+    assert Feature._meta.fields['enabled'].type is graphene.Boolean
+
     class Root(graphene.ObjectType):
         feature = graphene.Field(Feature)
 
@@ -168,6 +170,7 @@ def test_sqlalchemy_object_types_use_inferred_and_explicit_fields():
             'score': 1.5,
         },
     }
+    assert result.data['feature']['enabled'] is True
 
 
 def test_quoted_optional_annotation_resolves_in_a_schema():
