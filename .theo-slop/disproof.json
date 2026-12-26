@@ -1,0 +1,28 @@
+{
+  "stage": 2,
+  "auditor_commit": "8b4224c55fb30a764d3b132123dc3f20461cc53d",
+  "counts": {"survived": 1, "disproved": 0, "vetoed": 0},
+  "findings": [
+    {
+      "id": "T1",
+      "location": "test_patch.py:164-170",
+      "verdict": "survived",
+      "category": "weak assertion",
+      "evidence": "Returning None only for the bare postponed 'bool' annotation made enabled Float with value 1.0. All 50 tests still passed. Both Boolean type identity and True identity detected the change.",
+      "recommendation": "Keep existing response checks and assert Feature._meta.fields['enabled'].type is graphene.Boolean and result.data['feature']['enabled'] is True."
+    }
+  ],
+  "supplemental_leads": [
+    {
+      "file": "10wh.md",
+      "decision": "reject",
+      "reason": "2.190x with repeated strings and 1.007x with unique strings. The proposed cache raises TypeError for an accepted unhashable str subclass."
+    },
+    {
+      "file": "ci-wins.md",
+      "decision": "reject",
+      "reason": "Local environment reuse omits hosted cache costs. No verified workflow speedup."
+    }
+  ],
+  "workflow_actions_lock_needed": false
+}
