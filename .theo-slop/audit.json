@@ -1,0 +1,14 @@
+{
+  "stage": 1,
+  "files_reviewed": ["main.py", "python_graphene_patch/__init__.py", "test_main.py", "test_patch.py"],
+  "findings": [
+    {
+      "id": "T1",
+      "location": "test_patch.py:164-170",
+      "category": "weak assertion",
+      "evidence": "Mapping the postponed bool annotation to Float survives the schema test because 1.0 == True.",
+      "recommendation": "Check the enabled field type and assert the returned value is True by identity."
+    }
+  ],
+  "no_findings": ["unfailable tests", "redundant wrappers", "restating comments", "dead legacy paths", "duplicated logic", "fixed sleeps", "confirmed production bugs"]
+}

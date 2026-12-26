@@ -1,0 +1,50 @@
+python_graphene_patch.convert_sqlalchemy_hybrid_method(hybrid_prop, resolver, **field_kwargs)
+python_graphene_patch.patch_hybrid_properties(*, default_type=<Int meta=<ScalarOptions name='Int'>>)
+main.shutdown_session(exception=None)
+main.convert_sqlalchemy_hybrid_method = python_graphene_patch.convert_sqlalchemy_hybrid_method
+main.DepartmentModel(**kwargs), columns id and name, name_len -> int | None
+main.engine, main.db_session, main.Base, main.Department, main.Query, main.schema, main.app
+Map([<Rule '/static/<filename>' (OPTIONS, GET, HEAD) -> static>,
+ <Rule '/graphql' (OPTIONS, POST, PUT, DELETE, GET, HEAD) -> graphql>])
+schema {
+  query: Query
+}
+
+type Department implements Node {
+  id: ID!
+  name: String
+  nameLen: Int
+}
+
+type DepartmentConnection {
+  pageInfo: PageInfo!
+  edges: [DepartmentEdge]!
+}
+
+type DepartmentEdge {
+  node: Department
+  cursor: String!
+}
+
+enum DepartmentSortEnum {
+  ID_ASC
+  ID_DESC
+  NAME_ASC
+  NAME_DESC
+}
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type Query {
+  node(id: ID!): Node
+  allDepartments(sort: [DepartmentSortEnum] = [ID_ASC], before: String, after: String, first: Int, last: Int): DepartmentConnection
+}

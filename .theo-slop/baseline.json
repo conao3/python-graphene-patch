@@ -1,0 +1,59 @@
+{
+  "base": "fc1418e39c6407032b775f20bfff81720a6cc872",
+  "environment": "Codex Cloud, CPython 3.11.18, pytest 9.2.0",
+  "command": "uvx --from poetry==2.5.3 poetry run pytest -vv",
+  "runs": [
+    {
+      "wall_seconds": 6.73157,
+      "exit_code": 0,
+      "passed": 50
+    },
+    {
+      "wall_seconds": 4.668182,
+      "exit_code": 0,
+      "passed": 50
+    },
+    {
+      "wall_seconds": 2.953059,
+      "exit_code": 0,
+      "passed": 50
+    },
+    {
+      "wall_seconds": 2.509501,
+      "exit_code": 0,
+      "passed": 50
+    },
+    {
+      "wall_seconds": 2.926953,
+      "exit_code": 0,
+      "passed": 50
+    },
+    {
+      "wall_seconds": 2.590457,
+      "exit_code": 0,
+      "passed": 50
+    },
+    {
+      "wall_seconds": 2.754731,
+      "exit_code": 0,
+      "passed": 50
+    },
+    {
+      "wall_seconds": 2.481939,
+      "exit_code": 0,
+      "passed": 50
+    },
+    {
+      "wall_seconds": 3.021911,
+      "exit_code": 0,
+      "passed": 50
+    },
+    {
+      "wall_seconds": 2.548737,
+      "exit_code": 0,
+      "passed": 50
+    }
+  ],
+  "median_wall_seconds": 2.840842,
+  "observed_flakes": 0
+}
