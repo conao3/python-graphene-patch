@@ -1,97 +1,63 @@
 <p align="center"><img src="docs/assets/banner.png" alt="graphene-patch: Gives graphene-sqlalchemy a default type for SQLAlchemy hybrid properties" width="880"></p>
-
 <p align="center"><strong>Gives graphene-sqlalchemy a default type for SQLAlchemy hybrid properties</strong></p>
-
 <p align="center"><a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/python-graphene-patch" alt="License"></a> <a href="https://github.com/conao3/python-graphene-patch/stargazers"><img src="https://img.shields.io/github/stars/conao3/python-graphene-patch?style=flat" alt="GitHub stars"></a></p>
+<p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#type-mapping">Type Mapping</a> | <a href="#license">License</a></p>
 
-<p align="center"><a href="#overview">Overview</a> | <a href="#getting-started">Getting Started</a> | <a href="#running-the-demo">Running the Demo</a> | <a href="#running-tests">Running Tests</a> | <a href="#license">License</a></p>
+In `graphene-sqlalchemy` 2.3, SQLAlchemy `@hybrid_property` attributes fall back to generic string fields unless every property is manually redeclared on the GraphQL object type. `graphene-patch` inspects Python return type annotations on hybrid properties inside a scoped context manager and maps them to GraphQL scalar types automatically. Unannotated properties fall back to a configurable default type.
 
-<h1>graphene-patch</h1>
+## Installation
 
-## Overview
+Clone the repository and install dependencies with Poetry:
 
-graphene-sqlalchemy 2.3 defaults SQLAlchemy hybrid properties to GraphQL
-`String`, even when their Python getters declare another return type.
-This package lets you infer scalar types while defining your Graphene types
-without leaving a patch installed for the rest of the process.
+```bash
+git clone https://github.com/conao3/python-graphene-patch.git
+cd python-graphene-patch
+poetry install
+```
 
-## Getting Started
+## Usage
 
-With Python 3.11+ and Poetry, run `poetry install` from the repository.
-Use the context manager around the definitions of your
-`SQLAlchemyObjectType` subclasses:
+Wrap your `SQLAlchemyObjectType` class definitions in `patch_hybrid_properties`:
 
 ```python
+from typing import Optional
 import graphene
 from graphene_sqlalchemy import SQLAlchemyObjectType
-from graphene_sqlalchemy.types import ORMField
+from sqlalchemy import Column, Integer, String
+from sqlalchemy.ext.hybrid import hybrid_property
+from sqlalchemy.orm import declarative_base
 
-from python_graphene_patch import patch_hybrid_properties
+from graphene_patch import patch_hybrid_properties
 
-# ProductModel is your SQLAlchemy model. Its hybrid properties price and
-# in_stock return float and bool, respectively.
-with patch_hybrid_properties(default_type=graphene.String):
-    class Product(SQLAlchemyObjectType):
-        code = ORMField(type=graphene.ID)
+Base = declarative_base()
 
+class UserModel(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    first_name = Column(String)
+    last_name = Column(String)
+
+    @hybrid_property
+    def full_name(self) -> Optional[str]:
+        return f"{self.first_name} {self.last_name}"
+
+with patch_hybrid_properties(default_type=graphene.Int):
+    class User(SQLAlchemyObjectType):
         class Meta:
-            model = ProductModel
+            model = UserModel
 ```
 
-The converter chooses a type in this order:
+`User` now exposes `fullName` as a `graphene.String` field rather than requiring manual field overrides.
 
-1. An explicit `ORMField(type=...)` on the Graphene type, such as `code` above.
-2. A supported getter return annotation: `bool` → `Boolean`, `int` → `Int`,
-   `float` → `Float`, or `str` → `String`. `Optional[T]`, `Union[T, None]`,
-   and `T | None` use the same scalar. Recognized string annotations, including
-   quoted arguments such as `Optional['str']`, work without evaluating
-   annotation expressions.
-3. The configured `default_type`. If omitted, it is `graphene.Int`, the
-   default used by the original workaround. Set it to `graphene.String` to
-   retain graphene-sqlalchemy's fallback for unannotated or unsupported types.
+## Type Mapping
 
-Inference selects the scalar only; use `ORMField(required=True)` to make a
-GraphQL field non-null. For types not listed above, use an explicit override.
-The original converter function remains available as
-`main.convert_sqlalchemy_hybrid_method` and does not infer types.
-
-The patch is restored even if type construction raises. It temporarily changes
-a process-wide hook, so use it during single-threaded schema setup, not while
-handling requests or building schemas concurrently.
-
-## Running the Demo
-
-```bash
-poetry run python main.py
-```
-
-Open [GraphiQL](http://localhost:5000/graphql) and run:
-
-```graphql
-{
-  allDepartments {
-    edges {
-      node {
-        name
-        nameLen
-      }
-    }
-  }
-}
-```
-
-The demo seeds two departments in a fresh in-memory SQLite database for each
-process. It does not create, reuse, or overwrite `db.sqlite3`.
-
-## Running Tests
-
-```bash
-poetry run pytest -vv
-```
-
-The tests use synthetic fixtures and Flask's test client. They don't require a
-listener or network access.
+- `bool` maps to `graphene.Boolean`
+- `int` maps to `graphene.Int`
+- `float` maps to `graphene.Float`
+- `str` maps to `graphene.String`
+- `Optional[T]` and `Union[T, None]` unwrap cleanly to the matching scalar type
+- Unannotated hybrid properties use the `default_type` passed to `patch_hybrid_properties`
 
 ## License
 
-Apache License 2.0
+Licensed under the [Apache License 2.0](LICENSE). Copyright (c) conao3.
